@@ -1,0 +1,21 @@
+# Dipendenze e build
+node_modules/
+dist/
+build/
+
+# Blockchain (Hardhat / Foundry)
+artifacts/
+cache/
+typechain-types/
+
+# Segreti, chiavi private e variabili d'ambiente
+.env
+.env.*
+
+# Database locali
+*.sqlite
+*.db
+
+# Editor e sistema
+.vscode/
+.DS_Store
