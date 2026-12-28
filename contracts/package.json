@@ -1,0 +1,25 @@
+{
+  "name": "certichain-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smart contract CertiChain (SBT ERC-721 e Governance Multi-Sig EIP-712)",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "coverage": "hardhat coverage",
+    "node": "hardhat node",
+    "export-shared": "node scripts/export-shared.js",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
+    "deploy:arbitrum": "hardhat run scripts/deploy.js --network arbitrumOne",
+    "security": "bash scripts/analisi-sicurezza.sh"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.4.0"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "6.1.2",
+    "ethers": "6.18.0",
+    "hardhat": "2.30.0"
+  }
+}

@@ -1,0 +1,502 @@
+[
+  {
+    "inputs": [
+      {
+        "internalType": "address[]",
+        "name": "garanti",
+        "type": "address[]"
+      },
+      {
+        "internalType": "uint256",
+        "name": "soglia",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  {
+    "inputs": [],
+    "name": "ConfigurazioneNonValida",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "ECDSAInvalidSignature",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "length",
+        "type": "uint256"
+      }
+    ],
+    "name": "ECDSAInvalidSignatureLength",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "s",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ECDSAInvalidSignatureS",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "firmatario",
+        "type": "address"
+      }
+    ],
+    "name": "FirmatarioNonGarante",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FirmeNonOrdinate",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "scadenza",
+        "type": "uint256"
+      }
+    ],
+    "name": "FirmeScadute",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "GiaCollegato",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidShortString",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "NonCollegato",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "propostaId",
+        "type": "bytes32"
+      }
+    ],
+    "name": "PropostaGiaEseguita",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "firme",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "soglia",
+        "type": "uint256"
+      }
+    ],
+    "name": "QuorumNonRaggiunto",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "SoloDeployer",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "str",
+        "type": "string"
+      }
+    ],
+    "name": "StringTooLong",
+    "type": "error"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "certiChain",
+        "type": "address"
+      }
+    ],
+    "name": "CertiChainCollegato",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [],
+    "name": "EIP712DomainChanged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "propostaId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "ente",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "denominazioneUfficiale",
+        "type": "string"
+      }
+    ],
+    "name": "IssuerAccredited",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "propostaId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "ente",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "dataCompromissione",
+        "type": "uint64"
+      }
+    ],
+    "name": "IssuerRevoked",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "propostaId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "relayer",
+        "type": "address"
+      }
+    ],
+    "name": "PropostaEseguita",
+    "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "certiChain",
+    "outputs": [
+      {
+        "internalType": "contract ICertiChain",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "domainSeparator",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "eip712Domain",
+    "outputs": [
+      {
+        "internalType": "bytes1",
+        "name": "fields",
+        "type": "bytes1"
+      },
+      {
+        "internalType": "string",
+        "name": "name",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "version",
+        "type": "string"
+      },
+      {
+        "internalType": "uint256",
+        "name": "chainId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "address",
+        "name": "verifyingContract",
+        "type": "address"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "salt",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint256[]",
+        "name": "extensions",
+        "type": "uint256[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "propostaId",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "address",
+        "name": "ente",
+        "type": "address"
+      },
+      {
+        "internalType": "string",
+        "name": "denominazioneUfficiale",
+        "type": "string"
+      },
+      {
+        "internalType": "uint256",
+        "name": "scadenza",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes[]",
+        "name": "firme",
+        "type": "bytes[]"
+      }
+    ],
+    "name": "executeAccreditamento",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "propostaId",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "certificateId",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "address",
+        "name": "nuovoWallet",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "scadenza",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes[]",
+        "name": "firme",
+        "type": "bytes[]"
+      }
+    ],
+    "name": "executeBurnAndReissueSBT",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "newTokenId",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "propostaId",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes32[]",
+        "name": "certificateIds",
+        "type": "bytes32[]"
+      },
+      {
+        "internalType": "uint256",
+        "name": "scadenza",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes[]",
+        "name": "firme",
+        "type": "bytes[]"
+      }
+    ],
+    "name": "executeBurnForGDPR",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "propostaId",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "address",
+        "name": "ente",
+        "type": "address"
+      },
+      {
+        "internalType": "uint64",
+        "name": "dataCompromissione",
+        "type": "uint64"
+      },
+      {
+        "internalType": "uint256",
+        "name": "scadenza",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes[]",
+        "name": "firme",
+        "type": "bytes[]"
+      }
+    ],
+    "name": "executeRevocaEnte",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "getGaranti",
+    "outputs": [
+      {
+        "internalType": "address[]",
+        "name": "",
+        "type": "address[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "name": "isGarante",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "name": "propostaEseguita",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "indirizzo",
+        "type": "address"
+      }
+    ],
+    "name": "setCertiChain",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "sogliaQuorum",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  }
+]

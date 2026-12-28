@@ -1,0 +1,56 @@
+{
+  "governance": {
+    "domain": {"name": "CertiChain Governance", "version": "1"},
+    "types": {
+      "ACCREDITAMENTO": {
+        "PropostaAccreditamento": [
+          {"name": "propostaId", "type": "bytes32"},
+          {"name": "tipoAzione", "type": "string"},
+          {"name": "ente", "type": "address"},
+          {"name": "denominazioneUfficiale", "type": "string"},
+          {"name": "scadenza", "type": "uint256"},
+          {"name": "favorevole", "type": "bool"}
+        ]
+      },
+      "REVOCA_ENTE": {
+        "PropostaRevocaEnte": [
+          {"name": "propostaId", "type": "bytes32"},
+          {"name": "tipoAzione", "type": "string"},
+          {"name": "ente", "type": "address"},
+          {"name": "dataCompromissione", "type": "uint256"},
+          {"name": "scadenza", "type": "uint256"},
+          {"name": "favorevole", "type": "bool"}
+        ]
+      },
+      "RIEMISSIONE_SBT": {
+        "PropostaRiemissioneSBT": [
+          {"name": "propostaId", "type": "bytes32"},
+          {"name": "tipoAzione", "type": "string"},
+          {"name": "certificateId", "type": "bytes32"},
+          {"name": "nuovoWallet", "type": "address"},
+          {"name": "scadenza", "type": "uint256"},
+          {"name": "favorevole", "type": "bool"}
+        ]
+      },
+      "CANCELLAZIONE_GDPR": {
+        "PropostaCancellazioneGDPR": [
+          {"name": "propostaId", "type": "bytes32"},
+          {"name": "tipoAzione", "type": "string"},
+          {"name": "certificateIds", "type": "bytes32[]"},
+          {"name": "scadenza", "type": "uint256"},
+          {"name": "favorevole", "type": "bool"}
+        ]
+      }
+    }
+  },
+  "provaPossesso": {
+    "domain": {"name": "CertiChain", "version": "1"},
+    "types": {
+      "ProvaPossesso": [
+        {"name": "certificateId", "type": "bytes32"},
+        {"name": "nonce", "type": "string"},
+        {"name": "scadenza", "type": "uint256"}
+      ]
+    }
+  }
+}

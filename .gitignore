@@ -19,3 +19,8 @@ typechain-types/
 # Editor e sistema
 .vscode/
 .DS_Store
+
+# aggiunte
+docker/secrets/
+coverage/
+.tools/
