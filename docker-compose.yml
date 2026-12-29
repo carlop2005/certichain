@@ -1,0 +1,195 @@
+# CertiChain — file unico che avvia tutto (ARCHITETTURA.md §2.1).
+# Contiene database, IPFS privato, backup e rete blockchain locale.
+# kms, spid-mock, backend e frontend si aggiungono quando esistono le loro cartelle.
+#
+#   docker compose up -d --build --wait              database, IPFS e backup
+#   docker compose --profile locale up -d --build    anche la blockchain (richiede /contracts)
+
+name: certichain
+
+services:
+
+  # ===== DATABASE =====
+  postgres:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    networks: [interna]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?manca nel file .env}
+      POSTGRES_USER: ${POSTGRES_USER:?manca nel file .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?manca nel file .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Gli script .sql partono in ordine alfabetico, SOLO quando il volume è vuoto
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h 127.0.0.1: durante l'inizializzazione PostgreSQL risponde solo sul socket,
+      # quindi il servizio diventa "healthy" soltanto a schema già creato
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ===== IPFS PRIVATO: nodo dell'ateneo 0 =====
+  ipfs0:
+    image: ipfs/kubo:v0.43.2
+    restart: unless-stopped
+    networks: [interna]
+    environment:
+      IPFS_SWARM_KEY_FILE: /run/secrets/swarm.key
+      LIBP2P_FORCE_PNET: "1"          # senza swarm.key il nodo si rifiuta di partire (RNF-7)
+    volumes:
+      - ipfs0_data:/data/ipfs
+      - ./docker/ipfs/init.sh:/container-init.d/init.sh:ro
+      - ./docker/secrets/swarm.key:/run/secrets/swarm.key:ro
+    healthcheck:
+      test: ["CMD-SHELL", "ipfs --api=/ip4/127.0.0.1/tcp/5001 diag healthy > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # ===== IPFS PRIVATO: nodo dell'ateneo 1 =====
+  ipfs1:
+    image: ipfs/kubo:v0.43.2
+    restart: unless-stopped
+    networks: [interna]
+    environment:
+      IPFS_SWARM_KEY_FILE: /run/secrets/swarm.key
+      LIBP2P_FORCE_PNET: "1"
+    volumes:
+      - ipfs1_data:/data/ipfs
+      - ./docker/ipfs/init.sh:/container-init.d/init.sh:ro
+      - ./docker/secrets/swarm.key:/run/secrets/swarm.key:ro
+    healthcheck:
+      test: ["CMD-SHELL", "ipfs --api=/ip4/127.0.0.1/tcp/5001 diag healthy > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # ===== IPFS CLUSTER: replica ogni file su entrambi i nodi =====
+  cluster0:
+    image: ipfs/ipfs-cluster:v1.1.6
+    restart: unless-stopped
+    networks: [interna]
+    depends_on:
+      ipfs0:
+        condition: service_healthy
+    environment:
+      CLUSTER_PEERNAME: cluster0
+      CLUSTER_SECRET: ${CLUSTER_SECRET:?manca nel file .env}
+      CLUSTER_CRDT_TRUSTEDPEERS: "*"
+      # mDNS spento: non serve (il collegamento è esplicito) e può bloccare lo spegnimento,
+      # facendo perdere gli ultimi pin registrati
+      CLUSTER_MDNSINTERVAL: "0s"
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs0/tcp/5001
+    volumes:
+      - cluster0_data:/data/ipfs-cluster
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9094/id"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  cluster1:
+    image: ipfs/ipfs-cluster:v1.1.6
+    restart: unless-stopped
+    networks: [interna]
+    depends_on:
+      ipfs1:
+        condition: service_healthy
+      cluster0:
+        condition: service_healthy
+    # cluster1 non trova cluster0 da solo: lo script gli passa l'indirizzo
+    entrypoint: ["/sbin/tini", "--", "sh", "/scripts/cluster-join.sh"]
+    environment:
+      CLUSTER_PEERNAME: cluster1
+      CLUSTER_SECRET: ${CLUSTER_SECRET:?manca nel file .env}
+      CLUSTER_CRDT_TRUSTEDPEERS: "*"
+      # mDNS spento: non serve (il collegamento è esplicito) e può bloccare lo spegnimento,
+      # facendo perdere gli ultimi pin registrati
+      CLUSTER_MDNSINTERVAL: "0s"
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs1/tcp/5001
+    volumes:
+      - cluster1_data:/data/ipfs-cluster
+      - ./docker/ipfs/cluster-join.sh:/scripts/cluster-join.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9094/id"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ===== BACKUP CIFRATO: ogni giorno alle 02:15 UTC, conservato 48 ore =====
+  backup:
+    build:
+      context: .
+      dockerfile: docker/backup/Dockerfile
+    init: true                        # fa arrivare a crond il segnale di arresto
+    restart: unless-stopped
+    networks: [interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:?manca nel file .env}
+      PGUSER: ${POSTGRES_USER:?manca nel file .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?manca nel file .env}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?manca nel file .env}
+      BACKUP_RETENTION_HOURS: ${BACKUP_RETENTION_HOURS:-48}
+    volumes:
+      - backup_esterno:/backup
+      - kms_data:/kms_data            # scrivibile: serve a restore.sh
+
+  # ===== BLOCKCHAIN LOCALE (solo con --profile locale) =====
+  blockchain:
+    build:
+      context: .
+      dockerfile: docker/blockchain/Dockerfile
+    image: certichain-blockchain
+    profiles: [locale]
+    init: true
+    restart: "no"                     # un riavvio azzera la catena: meglio accorgersene (§2.1)
+    networks: [pubblica]
+    ports:
+      - "127.0.0.1:8545:8545"         # solo da questo PC: le chiavi di prova sono pubbliche
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8545',{method:'POST',headers:{'content-type':'application/json'},body:'{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_chainId\",\"params\":[]}'}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  # Parte, esegue il deploy dei contratti e termina
+  deployer:
+    image: certichain-blockchain
+    pull_policy: never                # usa l'immagine costruita da "blockchain"
+    profiles: [locale]
+    restart: "no"
+    networks: [pubblica]
+    depends_on:
+      blockchain:
+        condition: service_healthy
+    command: ["npx", "hardhat", "run", "scripts/deploy.js", "--network", "localhost"]
+    environment:
+      CHAIN_ID: ${CHAIN_ID:-31337}
+      RPC_URL: ${RPC_URL:-http://blockchain:8545}
+      DEPLOYER_PRIVATE_KEY: ${DEPLOYER_PRIVATE_KEY:-}
+      GARANTI_ADDRESSES: ${GARANTI_ADDRESSES:-}
+      SOGLIA_QUORUM: ${SOGLIA_QUORUM:-2}
+    volumes:
+      - ./shared:/app/shared          # export-shared.js scrive qui ABI e indirizzi
+
+networks:
+  interna:
+    internal: true     # nessun accesso da e verso l'esterno: nessuna porta sul PC
+  pubblica:
+
+volumes:
+  postgres_data:
+  ipfs0_data:
+  ipfs1_data:
+  cluster0_data:
+  cluster1_data:
+  kms_data:            # chiavi AES: le scriverà il servizio kms
+  backup_esterno:      # simula un archivio separato dal server
