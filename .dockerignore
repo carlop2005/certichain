@@ -1,0 +1,10 @@
+# Il contesto di build è la radice del repository: qui si esclude ciò che
+# non deve mai entrare in un'immagine (segreti) o la rallenta
+.git
+.env
+docker/secrets
+**/node_modules
+**/artifacts
+**/cache
+**/coverage
+**/dist
