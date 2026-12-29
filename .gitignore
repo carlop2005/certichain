@@ -24,3 +24,18 @@ typechain-types/
 docker/secrets/
 coverage/
 .tools/
+
+# Segreti: MAI su GitHub
+.env
+docker/secrets/
+
+# Generati
+node_modules/
+artifacts/
+cache/
+coverage/
+dist/
+
+# File di sistema
+.DS_Store
+Thumbs.db
