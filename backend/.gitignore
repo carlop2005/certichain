@@ -1,0 +1,4 @@
+# Il .gitignore della radice esclude ".env.*": senza questa riga il modello non verrebbe committato.
+!.env.example
+# Chiavi SPID e PEC di prova create in locale.
+.prova/
