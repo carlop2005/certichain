@@ -1,0 +1,14 @@
+{
+  "name": "certichain-kms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gestore locale delle chiavi AES dei PDF (ARCHITETTURA.md §1.3)",
+  "type": "module",
+  "engines": {
+    "node": "24.24.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}

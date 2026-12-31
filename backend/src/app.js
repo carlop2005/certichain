@@ -23,6 +23,10 @@ import { ErroreApi } from './utils/errori.js';
 export function creaApp() {
   const app = express();
 
+  // In produzione davanti c'è nginx: senza questa riga tutti gli utenti avrebbero lo stesso IP
+  // e condividerebbero lo stesso limite di richieste.
+  if (env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
   app.use(tracciaRichiesta);
   app.use(helmet());
   app.use(cors({ origin: env.FRONTEND_URL }));
