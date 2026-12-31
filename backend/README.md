@@ -1,5 +1,7 @@
 # CertiChain – Backend
 
+> Per usare tutto il progetto basta il comando del `README.md` principale. Questa pagina serve solo a chi modifica il backend e lo avvia da solo.
+
 API REST, job periodici, relayer e lettore degli eventi blockchain. Il riferimento è `ARCHITETTURA.md`.
 
 ## Avvio in locale
@@ -74,29 +76,22 @@ node scripts/asserzione-prova.js RSSMRA00A01H703X Mario Rossi
 
 Le "PEC" sono file di testo in `backend/.prova/pec-outbox`.
 
-## Componenti provvisori
+## Servizi finti e servizi veri
 
-| Provvisorio | Definitivo | Cosa cambiare |
-|---|---|---|
-| `scripts/servizi-finti.js` (KMS) | container `kms` | `KMS_URL`, `KMS_API_TOKEN` |
-| `scripts/servizi-finti.js` (IPFS) | cluster IPFS privato | `IPFS_CLUSTER_URL`, `IPFS_NODES` |
-| `scripts/asserzione-prova.js` | container `spid-mock` | `SPID_PUBLIC_KEY_FILE` |
-| `scripts/seed-prova.js` | `database/002_seed_garanti.sql` | niente |
-
-Il codice in `src/` non cambia: parla già con i servizi attraverso le API del contratto.
+`scripts/servizi-finti.js`, `scripts/asserzione-prova.js` e `scripts/seed-prova.js` servono solo per lavorare sul backend da solo. Con `docker compose` si usano i container veri `kms`, `cluster0`/`cluster1` e `spid-mock`, e i Garanti di `database/002_seed_garanti.sql`. Il codice in `src/` è lo stesso nei due casi.
 
 ## Verifiche da fare
 
 - [ ] `npm ci` e `npm test` su un clone pulito del repository
-- [ ] `npm run prova:completa` con blockchain e database appena creati
-- [ ] `docker build -f backend/Dockerfile -t certichain-backend .`
+- [x] `npm run prova:completa` con blockchain e database appena creati
+- [x] `docker build -f backend/Dockerfile -t certichain-backend .`
 - [ ] Login con MetaMask vero (Garante, ateneo, studente)
 - [ ] Voto di un Garante con MetaMask: la finestra di firma mostra i campi della proposta
-- [ ] Frontend allineato a path e campi di ARCHITETTURA.md §5, provato rotta per rotta
-- [ ] PDF emesso dal Backend → pagina di verifica pubblica del Frontend: VALIDO; con un byte modificato: non valido
-- [ ] Container `kms`: dopo UC-06 la chiave non è più leggibile
+- [x] Frontend allineato a path e campi di ARCHITETTURA.md §5, provato rotta per rotta
+- [x] PDF emesso dal Backend → pagina di verifica pubblica del Frontend: VALIDO; con un byte modificato: non valido
+- [x] Container `kms`: dopo UC-06 la chiave non è più leggibile
 - [ ] Cluster IPFS a due nodi: download con un nodo spento; dopo UC-06 il file manca da entrambi
-- [ ] Asserzioni emesse dal container `spid-mock` accettate dal Backend
+- [x] Asserzioni emesse dal container `spid-mock` accettate dal Backend
 - [ ] Backend spento durante un'emissione e riacceso dopo: il certificato diventa VALID da solo
 - [ ] Nodo RPC spento durante un voto: la proposta resta APPROVED e parte alla riaccensione
 - [ ] `git status` prima del commit: niente `.env`, `.prova/`, `node_modules/`

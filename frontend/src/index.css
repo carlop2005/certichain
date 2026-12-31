@@ -1,0 +1,20 @@
+@import "tailwindcss";
+/* Un solo tema: con quello scuro automatico alcuni testi diventavano illeggibili. */
+@plugin "daisyui" {
+  themes: light --default;
+}
+
+/* Il contorno del fuoco deve vedersi sempre: serve a chi usa la tastiera (WCAG 2.2). */
+:focus-visible {
+  outline: 3px solid #0891b2;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

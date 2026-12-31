@@ -1,41 +1,21 @@
-# Dipendenze e build
-node_modules/
-dist/
-build/
-
-# Blockchain (Hardhat / Foundry)
-artifacts/
-cache/
-typechain-types/
-
-# Segreti, chiavi private e variabili d'ambiente
+# Segreti: MAI su GitHub. .env.example invece va pubblicato: contiene solo i nomi.
 .env
 .env.*
-
-# Database locali
-*.sqlite
-*.db
-
-# Editor e sistema
-.vscode/
-.DS_Store
-
-# aggiunte
+!.env.example
 docker/secrets/
-coverage/
-.tools/
-
-# Segreti: MAI su GitHub
-.env
-docker/secrets/
+.prova/
 
 # Generati
 node_modules/
+dist/
+build/
 artifacts/
 cache/
 coverage/
-dist/
+typechain-types/
+.tools/
 
-# File di sistema
+# Editor e sistema
+.vscode/
 .DS_Store
 Thumbs.db

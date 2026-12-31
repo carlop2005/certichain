@@ -1,9 +1,9 @@
 # CertiChain — file unico che avvia tutto (ARCHITETTURA.md §2.1).
-# Contiene database, IPFS privato, backup e rete blockchain locale.
-# kms, spid-mock, backend e frontend si aggiungono quando esistono le loro cartelle.
 #
-#   docker compose up -d --build --wait              database, IPFS e backup
-#   docker compose --profile locale up -d --build    anche la blockchain (richiede /contracts)
+#   docker compose --profile locale up -d --build    tutto, con blockchain e SPID simulato sul PC
+#   docker compose up -d --build                     senza blockchain né SPID simulato (rete vera)
+#
+# Ogni container riceve SOLO le variabili che gli servono: i segreti non girano dove non occorrono.
 
 name: certichain
 
@@ -120,6 +120,23 @@ services:
       timeout: 5s
       retries: 20
 
+  # ===== GESTORE DELLE CHIAVI AES (§1.3) =====
+  kms:
+    build: ./services/kms
+    init: true
+    restart: unless-stopped
+    networks: [interna]
+    environment:
+      KMS_API_TOKEN: ${KMS_API_TOKEN:?manca nel file .env}
+      KMS_MASTER_KEY: ${KMS_MASTER_KEY:?manca nel file .env}
+    volumes:
+      - kms_data:/data/kms
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4200/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   # ===== BACKUP CIFRATO: ogni giorno alle 02:15 UTC, conservato 48 ore =====
   backup:
     build:
@@ -130,6 +147,8 @@ services:
     networks: [interna]
     depends_on:
       postgres:
+        condition: service_healthy
+      kms:                            # crea la cartella delle chiavi con i permessi giusti
         condition: service_healthy
     environment:
       PGHOST: postgres
@@ -180,6 +199,99 @@ services:
     volumes:
       - ./shared:/app/shared          # export-shared.js scrive qui ABI e indirizzi
 
+  # ===== SPID/CIE SIMULATO (solo con --profile locale) =====
+  spid-mock:
+    build: ./services/spid-mock
+    profiles: [locale]
+    init: true
+    restart: unless-stopped
+    networks: [pubblica]
+    ports:
+      - "127.0.0.1:4100:4100"
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL:?manca nel file .env}
+    volumes:
+      - ./docker/secrets/spid_private.pem:/run/secrets/spid_private.pem:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4100/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ===== BACKEND =====
+  backend:
+    build:
+      context: .                      # la radice: serve anche /shared
+      dockerfile: backend/Dockerfile
+    init: true
+    restart: unless-stopped
+    networks: [interna, pubblica]
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kms:
+        condition: service_healthy
+      deployer:                       # assente quando si usa una rete vera
+        condition: service_completed_successfully
+        required: false
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      FRONTEND_URL: ${FRONTEND_URL:?manca nel file .env}
+      PUBLIC_VERIFY_URL: ${PUBLIC_VERIFY_URL:?manca nel file .env}
+      CHAIN_ID: ${CHAIN_ID:?manca nel file .env}
+      RPC_URL: ${RPC_URL:?manca nel file .env}
+      CONFERME_BLOCCHI: ${CONFERME_BLOCCHI:-0}
+      RELAYER_PRIVATE_KEY: ${RELAYER_PRIVATE_KEY:?manca nel file .env}
+      DATABASE_URL: ${DATABASE_URL:?manca nel file .env}
+      PGCRYPTO_KEY: ${PGCRYPTO_KEY:?manca nel file .env}
+      CF_HMAC_KEY: ${CF_HMAC_KEY:?manca nel file .env}
+      JWT_SECRET: ${JWT_SECRET:?manca nel file .env}
+      MAX_PDF_MB: ${MAX_PDF_MB:-10}
+      DEADLINE_MINT_MINUTI: ${DEADLINE_MINT_MINUTI:-20}
+      TIMEOUT_PRELIMINARE_MINUTI: ${TIMEOUT_PRELIMINARE_MINUTI:-30}
+      SPID_PROVIDER: ${SPID_PROVIDER:-mock}
+      SPID_PUBLIC_KEY_FILE: ${SPID_PUBLIC_KEY_FILE:-/run/secrets/spid_public.pem}
+      KMS_PROVIDER: ${KMS_PROVIDER:-locale}
+      KMS_URL: ${KMS_URL:?manca nel file .env}
+      KMS_API_TOKEN: ${KMS_API_TOKEN:?manca nel file .env}
+      NOTIFICATORE: ${NOTIFICATORE:-file}
+      PEC_OUTBOX_DIR: /data/pec-outbox
+      IPFS_CLUSTER_URL: ${IPFS_CLUSTER_URL:?manca nel file .env}
+      IPFS_NODES: ${IPFS_NODES:?manca nel file .env}
+    volumes:
+      - ./docker/secrets/spid_public.pem:/run/secrets/spid_public.pem:ro
+      - pec_outbox:/data/pec-outbox   # le "PEC" simulate
+    healthcheck:
+      # Controlla solo che il server risponda: lo stato di database, KMS e IPFS si legge in /api/health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(()=>process.exit(0),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  # ===== FRONTEND =====
+  # Non dipende dal backend: la verifica pubblica funziona anche se il backend è spento (D-18)
+  frontend:
+    build:
+      context: .                      # la radice: serve anche /shared
+      dockerfile: frontend/Dockerfile
+      args:                           # valori PUBBLICI, scritti nel sito durante la build
+        VITE_CHAIN_ID: ${VITE_CHAIN_ID:?manca nel file .env}
+        VITE_RPC_URLS: ${VITE_RPC_URLS:?manca nel file .env}
+        VITE_API_URL: ${VITE_API_URL:?manca nel file .env}
+        VITE_SPID_URL: ${VITE_SPID_URL:?manca nel file .env}
+    restart: unless-stopped
+    networks: [pubblica]
+    ports:
+      - "127.0.0.1:5173:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:80/"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
 networks:
   interna:
     internal: true     # nessun accesso da e verso l'esterno: nessuna porta sul PC
@@ -191,5 +303,6 @@ volumes:
   ipfs1_data:
   cluster0_data:
   cluster1_data:
-  kms_data:            # chiavi AES: le scriverà il servizio kms
+  kms_data:            # chiavi AES, cifrate con KMS_MASTER_KEY
+  pec_outbox:          # "PEC" simulate, in file di testo
   backup_esterno:      # simula un archivio separato dal server

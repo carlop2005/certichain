@@ -34,6 +34,20 @@ function leggiConfigurazione(chainId) {
   };
 }
 
+/**
+ * Sulla rete locale "docker compose up" riavvia questo script ogni volta che lo si lancia.
+ * Un secondo deploy creerebbe contratti nuovi a indirizzi diversi, che Backend e Frontend già costruiti
+ * non conoscono: se quelli del primo deploy ci sono, si tengono.
+ */
+async function contrattiGiaPresenti(deployer) {
+  const MultiSigGovernance = hre.ethers.getCreateAddress({ from: deployer.address, nonce: 0 });
+  const CertiChain = hre.ethers.getCreateAddress({ from: deployer.address, nonce: 1 });
+  if ((await hre.ethers.provider.getCode(CertiChain)) === "0x") return null;
+  const multiSig = await hre.ethers.getContractAt("MultiSigGovernance", MultiSigGovernance);
+  if ((await multiSig.certiChain()) !== CertiChain) return null;
+  return { MultiSigGovernance, CertiChain, deployBlock: 1 }; // blocco 1: è la prima transazione della rete locale
+}
+
 async function main() {
   const network = await hre.ethers.provider.getNetwork();
   const chainId = network.chainId;
@@ -41,6 +55,14 @@ async function main() {
   const { garanti, soglia } = leggiConfigurazione(chainId);
 
   console.log(`Deploy su chainId ${chainId} con deployer: ${deployer.address}`);
+
+  const presenti = chainId === 31337n ? await contrattiGiaPresenti(deployer) : null;
+  if (presenti) {
+    console.log(`Contratti già presenti, nessun nuovo deploy: ${presenti.MultiSigGovernance}, ${presenti.CertiChain}`);
+    esportaShared({ chainId, ...presenti });
+    return;
+  }
+
   console.log(`Garanti (${garanti.length}):`, garanti.join(", "));
   console.log(`Soglia quorum: ${soglia}`);
 
